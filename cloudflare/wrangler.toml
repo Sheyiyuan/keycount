@@ -1,0 +1,22 @@
+name = "keycount-hub"
+main = "src/index.ts"
+compatibility_date = "2025-01-15"
+
+[assets]
+directory = "../web/dist/public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/embed/*"]
+
+[vars]
+CORS_ORIGIN = "*"
+# Optional: set timezone offset in minutes for "today" calculation (e.g. 480 for UTC+8)
+TZ_OFFSET_MINUTES = "480"
+
+# Replace database_id after running: npx wrangler d1 create keycount
+[[d1_databases]]
+binding = "DB"
+database_name = "keycount"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+# Set your sync/admin token as a secret (do not commit it here):
+#   npx wrangler secret put HUB_TOKEN

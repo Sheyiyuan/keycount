@@ -1,0 +1,11 @@
+/target
+/web/node_modules
+/web/dist
+/cloudflare/node_modules
+/cloudflare/.wrangler
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+agent.toml

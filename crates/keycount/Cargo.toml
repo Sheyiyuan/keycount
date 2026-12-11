@@ -1,0 +1,9 @@
+[package]
+name = "keycount"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+evdev = "0.13"
+libc = "0.2"
+serde_json = "1"

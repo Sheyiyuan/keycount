@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Keycount Hub · 多设备键盘热力图</title>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-title">
+            <h1>Keycount Hub</h1>
+            <span id="status-badge" class="badge badge-offline">
+              <span class="dot"></span>
+              <span id="status-text">连接中...</span>
+            </span>
+          </div>
+          <p id="range-subtitle" class="subtitle">加载数据中...</p>
+        </div>
+
+        <div class="controls">
+          <div class="segmented" id="mode-controls" role="group" aria-label="视图模式">
+            <button data-mode="single" class="active">热力图</button>
+            <button data-mode="compare">双设备对比</button>
+          </div>
+
+          <div class="segmented" id="range-controls" role="group" aria-label="时间范围">
+            <button data-range="today" class="active">今天</button>
+            <button data-range="7d">近 7 天</button>
+            <button data-range="30d">近 30 天</button>
+            <button data-range="all">全部</button>
+          </div>
+
+          <div id="calendar-host" class="calendar-host"></div>
+
+          <div class="segmented" id="scale-controls" role="group" aria-label="色阶缩放">
+            <button data-scale="log" class="active" title="对数缩放（推荐，弱化空格等极端值）">Log</button>
+            <button data-scale="sqrt" title="平方根缩放">Sqrt</button>
+            <button data-scale="linear" title="线性缩放">Linear</button>
+          </div>
+
+          <select id="palette-select" class="select" aria-label="配色方案">
+            <option value="ember">琥珀暖焰</option>
+            <option value="github">极简翠绿</option>
+            <option value="indigo">静谧靛蓝</option>
+            <option value="rose">玫瑰绯红</option>
+          </select>
+
+          <button id="demo-toggle" class="btn-ghost" title="切换多设备示例数据预览">示例数据</button>
+          <button id="policy-btn" class="btn-ghost" title="Token 解锁与公开访问策略">权限</button>
+        </div>
+      </header>
+
+      <!-- Single / Aggregate Device Bar -->
+      <section id="single-toolbar" class="device-bar">
+        <div class="device-bar-left">
+          <label class="field-label" for="device-select">设备</label>
+          <select id="device-select" class="select" aria-label="选择设备">
+            <option value="all">全部设备汇总</option>
+          </select>
+
+          <label class="field-label" for="layout-select">配列</label>
+          <select id="layout-select" class="select" aria-label="键盘配列"></select>
+        </div>
+
+        <div class="device-bar-right">
+          <button id="edit-device-btn" class="btn-ghost hidden">编辑当前设备</button>
+          <button id="refresh-btn" class="btn-ghost" title="立即刷新数据">刷新</button>
+        </div>
+      </section>
+
+      <!-- Compare Device Bar -->
+      <section id="compare-toolbar" class="device-bar hidden">
+        <div class="device-bar-left">
+          <span class="compare-pill pill-a">设备 A</span>
+          <select id="compare-a-select" class="select" aria-label="对比设备 A"></select>
+          <span class="vs-tag">VS</span>
+          <span class="compare-pill pill-b">设备 B</span>
+          <select id="compare-b-select" class="select" aria-label="对比设备 B"></select>
+        </div>
+        <div class="device-bar-right">
+          <button id="compare-refresh-btn" class="btn-ghost">刷新</button>
+        </div>
+      </section>
+
+      <!-- Inline Device Edit Drawer -->
+      <section id="edit-device-panel" class="edit-panel hidden">
+        <div class="edit-fields">
+          <label class="field-label" for="edit-device-name">设备名称</label>
+          <input id="edit-device-name" class="input" type="text" placeholder="例如：主力台式机" />
+          <label class="field-label" for="edit-device-layout">默认配列</label>
+          <select id="edit-device-layout" class="select"></select>
+        </div>
+        <div class="edit-actions">
+          <button id="save-device-btn" class="btn-primary">保存</button>
+          <button id="cancel-device-btn" class="btn-ghost">取消</button>
+        </div>
+      </section>
+
+      <!-- Single / Aggregate View -->
+      <div id="single-view" class="view-stack">
+        <section class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">总击键数</div>
+            <div id="stat-total" class="stat-value">0</div>
+            <div id="stat-days" class="stat-sub">0 天有记录</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">最常用按键</div>
+            <div id="stat-top-key" class="stat-value">—</div>
+            <div id="stat-top-sub" class="stat-sub">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">触发按键种类</div>
+            <div id="stat-unique" class="stat-value">0</div>
+            <div id="stat-mod" class="stat-sub">修饰键占比 —</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">左右手分布（不含空格）</div>
+            <div id="stat-hands-text" class="stat-value stat-value-sm">—</div>
+            <div class="hand-bar">
+              <div id="hand-left" class="hand-left" style="width: 50%"></div>
+              <div id="hand-right" class="hand-right" style="width: 50%"></div>
+            </div>
+          </div>
+        </section>
+
+        <main class="board-card">
+          <div id="empty-banner" class="banner hidden">
+            <span id="empty-banner-text">中心服务端暂无已同步设备数据，请启动 <code>keycount-agent</code> 上报或先查看示例数据。</span>
+            <button id="banner-demo-btn" class="btn-inline">加载多设备示例</button>
+          </div>
+
+          <div class="board-stage">
+            <div id="keyboard" class="keyboard" role="img" aria-label="键盘热力图"></div>
+          </div>
+
+          <div class="legend-row">
+            <span class="legend-label">0</span>
+            <div id="legend-bar" class="legend-bar"></div>
+            <span id="legend-max" class="legend-label">0</span>
+          </div>
+        </main>
+
+        <section id="trend-card" class="detail-card hidden">
+          <div class="card-head">
+            <h2>每日击键趋势</h2>
+            <span id="trend-hint" class="muted">按天统计</span>
+          </div>
+          <div id="trend-chart" class="trend-chart"></div>
+        </section>
+
+        <section class="details-grid">
+          <div class="detail-card">
+            <div class="card-head">
+              <h2>Top 15 高频按键</h2>
+              <span class="muted">按击键次数排序</span>
+            </div>
+            <div id="top-list" class="bar-list"></div>
+          </div>
+
+          <div class="detail-card">
+            <div class="card-head">
+              <h2>当前配列外按键</h2>
+              <span class="muted">多媒体键 / 小键盘 / 其他键码</span>
+            </div>
+            <div id="extra-list" class="extra-list"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Dual-Device Compare View -->
+      <div id="compare-view" class="view-stack hidden">
+        <div id="compare-empty" class="banner hidden">
+          <span>至少需要 2 台已同步设备才能对比（可点击右上角「示例数据」预览双设备对比效果）。</span>
+          <button id="compare-demo-btn" class="btn-inline">加载多设备示例</button>
+        </div>
+
+        <section class="compare-boards">
+          <div class="board-card">
+            <div class="compare-board-head">
+              <div>
+                <span class="compare-pill pill-a">设备 A</span>
+                <strong id="compare-a-title">—</strong>
+                <span id="compare-a-layout-tag" class="muted"></span>
+              </div>
+              <div id="compare-a-summary" class="muted"></div>
+            </div>
+            <div class="board-stage">
+              <div id="keyboard-a" class="keyboard"></div>
+            </div>
+          </div>
+
+          <div class="board-card">
+            <div class="compare-board-head">
+              <div>
+                <span class="compare-pill pill-b">设备 B</span>
+                <strong id="compare-b-title">—</strong>
+                <span id="compare-b-layout-tag" class="muted"></span>
+              </div>
+              <div id="compare-b-summary" class="muted"></div>
+            </div>
+            <div class="board-stage">
+              <div id="keyboard-b" class="keyboard"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="detail-card">
+          <div class="card-head">
+            <h2>高频按键占比对比（Top 12）</h2>
+            <span class="muted">蓝条 = 设备 A 占比 · 橙条 = 设备 B 占比</span>
+          </div>
+          <div id="compare-diff-list" class="diff-list"></div>
+        </section>
+      </div>
+    </div>
+
+    <div id="tooltip" class="tooltip hidden" role="tooltip"></div>
+
+    <script type="module" src="/src/client/main.ts"></script>
+  </body>
+</html>

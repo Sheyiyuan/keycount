@@ -1,0 +1,13 @@
+[Unit]
+Description=keycount-agent sync daemon
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/keycount-agent run
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

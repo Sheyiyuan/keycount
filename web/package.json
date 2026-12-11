@@ -1,0 +1,18 @@
+{
+  "name": "keycount-web",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "Static TypeScript + Vite keyboard heatmap web app for keycount-hub",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "typecheck": "tsc -p tsconfig.client.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.11"
+  }
+}

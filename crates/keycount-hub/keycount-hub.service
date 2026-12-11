@@ -1,0 +1,26 @@
+[Unit]
+Description=Keycount central aggregation hub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=keycount-hub
+Group=keycount-hub
+UMask=0077
+StateDirectory=keycount-hub
+StateDirectoryMode=0700
+Environment=KEYCOUNT_HUB_LISTEN=0.0.0.0:4321
+Environment=KEYCOUNT_HUB_DB=/var/lib/keycount-hub/keycount.db
+# Uncomment to require a Bearer token on POST /api/v1/sync and PATCH /api/devices/{id}
+# Environment=KEYCOUNT_HUB_TOKEN=change-me
+ExecStart=/usr/local/bin/keycount-hub
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

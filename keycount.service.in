@@ -1,0 +1,20 @@
+[Unit]
+Description=Keyboard press counter
+After=systemd-udevd.service
+
+[Service]
+Type=simple
+User=@USER@
+Group=@GROUP@
+SupplementaryGroups=input
+UMask=0077
+ExecStart=/usr/local/bin/keycount
+Restart=on-failure
+RestartSec=2
+RuntimeDirectory=keycount
+RuntimeDirectoryMode=0700
+Environment=KEYCOUNT_SOCKET=/run/keycount/keycount.sock
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target
